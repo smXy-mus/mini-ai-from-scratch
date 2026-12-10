@@ -186,8 +186,9 @@ async function generate(prompt,maxTokens=100) {
     const input=tf.tensor2d(ctx,[1,config.blockSize],"int32");
     const logits=model.forward(input);
     const row=logits.slice([0,config.blockSize-1,0],[1,1,model.vocabSize]).reshape([model.vocabSize]);
-    const probs=await tf.softmax(row).data();
-    input.dispose();logits.dispose();row.dispose();
+    const distribution=tf.softmax(row);
+    const probs=await distribution.data();
+    distribution.dispose();input.dispose();logits.dispose();row.dispose();
     let best=0,bestP=-1; for(let j=0;j<probs.length;j++) if(probs[j]>bestP){bestP=probs[j];best=j;}
     ids.push(best);
     if(best===10)break;
@@ -218,7 +219,9 @@ async function loadCheckpoint(file) {
   const pack=JSON.parse(await file.text());
   if(pack.format!=="mini-ai-tfjs-v1")throw new Error("Неподдерживаемый формат модели.");
   config=pack.config;tokenizer=pack.tokenizer;model=buildModel(256+tokenizer.merges.length,config);
-  for(const [k,a] of Object.entries(pack.params)) if(weights[k]) weights[k].assign(tf.tensor(a,weights[k].shape));
+  for(const [k,a] of Object.entries(pack.params)) if(weights[k]) {
+    const tensor=tf.tensor(a,weights[k].shape); weights[k].assign(tensor); tensor.dispose();
+  }
   optimizer=tf.train.adam(config.learningRate);
   trainStep=pack.trainStep||0;
   if(pack.optimizer && pack.optimizer.length) {
