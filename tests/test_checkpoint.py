@@ -1,7 +1,3 @@
-from pathlib import Path
-
-import torch
-
 from tokenizer import ByteBPETokenizer
 from training.checkpoint import read_checkpoint
 from training.trainer import train
@@ -31,9 +27,15 @@ def _config():
     }
 
 
+def _texts():
+    return [
+        f"record number {i} has unique marker {i * 17} and label {chr(65 + i % 26)}"
+        for i in range(80)
+    ]
+
+
 def test_checkpoint_contains_tokenizer_and_can_resume(tmp_path):
-    text = "Привет, мир! Это небольшой текст для проверки обучения. " * 30
-    texts = [text]
+    texts = _texts()
     out = tmp_path / "run"
 
     _, first_tokenizer = train(texts, _config(), out, max_steps=1, device="cpu")
@@ -64,13 +66,13 @@ def test_checkpoint_contains_tokenizer_and_can_resume(tmp_path):
 
 
 def test_resume_rejects_different_architecture(tmp_path):
-    text = "training text " * 100
+    texts = _texts()
     out = tmp_path / "run"
-    train([text], _config(), out, max_steps=1, device="cpu")
+    train(texts, _config(), out, max_steps=1, device="cpu")
     bad = _config()
     bad["model"]["n_embd"] = 32
     try:
-        train([text], bad, out, max_steps=1, resume=out / "latest.pt", device="cpu")
+        train(texts, bad, out, max_steps=1, resume=out / "latest.pt", device="cpu")
     except ValueError as exc:
         assert "architecture differs" in str(exc)
     else:
