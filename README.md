@@ -46,3 +46,14 @@ Resume uses the exact tokenizer stored inside the checkpoint. The requested mode
 ## License
 
 MIT
+
+
+## Android app and shared browser engine
+
+The Android project is in `app/`; the shared TensorFlow.js runtime is in `web/`. The Android app bundles the same browser engine used on Windows. It imports local text files, trains a small decoder-only Transformer on-device, chats offline, and exports/imports portable TensorFlow.js JSON checkpoints.
+
+Build the Android debug APK with the GitHub Actions workflow **Android APK**. The workflow downloads the pinned TensorFlow.js 4.22.0 browser bundle, checks JavaScript syntax, builds the APK, uploads it as an Actions artifact, and commits the APK to `builds/MiniAI-Android-debug.apk` on this branch.
+
+Run the shared engine on Windows by following [web/README.md](web/README.md).
+
+**Compatibility note:** the TensorFlow.js checkpoint format (`mini-ai-tfjs-v1`) is shared between the Android app and Windows browser runtime. It is not yet a converter for the legacy PyTorch `latest.pt` checkpoint. The two formats must not be mixed.
