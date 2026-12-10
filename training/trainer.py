@@ -35,12 +35,12 @@ def train(texts,config,output_dir="checkpoints",max_steps=None,resume=None):
     va=data[split:] if len(data)-split>mc.block_size+1 else tr
     model=GPT(mc).to(device)
     opt=torch.optim.AdamW(model.parameters(),lr=tc["learning_rate"],weight_decay=tc.get("weight_decay",0.01))
-    step=0; epoch=0
+    step=0
     if resume:
         state=load_checkpoint(resume,model,opt,map_location=device)
-        step=state["step"]; epoch=state["epoch"]
+        step=state["step"]
     steps_epoch=max(1,len(tr)//(tc["batch_size"]*mc.block_size))
-    limit=max_steps if max_steps is not None else steps_epoch*tc.get("epochs",1)
+    limit=step+max_steps if max_steps is not None else steps_epoch*tc.get("epochs",1)
     started=time.time()
     print(f"device={device} parameters={model.parameter_count():,} vocab={mc.vocab_size} tokens={len(data)}")
     while step<limit:
@@ -50,6 +50,7 @@ def train(texts,config,output_dir="checkpoints",max_steps=None,resume=None):
         opt.zero_grad(set_to_none=True); loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(),tc.get("grad_clip",1.0))
         opt.step(); step+=1
+        epoch=step//steps_epoch
         if step==1 or step%tc.get("eval_interval",10)==0 or step==limit:
             val=_evaluate(model,va,tc["batch_size"],mc.block_size,device)
             seen=step*tc["batch_size"]*mc.block_size
