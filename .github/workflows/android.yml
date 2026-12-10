@@ -33,7 +33,10 @@ jobs:
         run: |
           mkdir -p .build-tfjs
           npm install --prefix .build-tfjs --no-audit --no-fund @tensorflow/tfjs@4.22.0
+          cp .build-tfjs/node_modules/@tensorflow/tfjs/dist/tf.min.js web/tf.min.js
           cp .build-tfjs/node_modules/@tensorflow/tfjs/dist/tf.min.js app/src/main/assets/tf.min.js
+          cp web/index.html web/app.js web/style.css app/src/main/assets/
+          node --check web/app.js
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Stage APK in repository
