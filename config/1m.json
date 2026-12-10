@@ -1,0 +1,21 @@
+{
+  "model": {
+    "vocab_size": 512,
+    "block_size": 128,
+    "n_layer": 5,
+    "n_head": 4,
+    "n_embd": 128,
+    "dropout": 0.1
+  },
+  "training": {
+    "epochs": 5,
+    "batch_size": 8,
+    "learning_rate": 0.0003,
+    "weight_decay": 0.01,
+    "grad_clip": 1,
+    "val_fraction": 0.1,
+    "eval_interval": 50,
+    "save_interval": 100,
+    "seed": 1337
+  }
+}
