@@ -1,34 +1,47 @@
 # Mini AI From Scratch
 
-A small decoder-only Transformer trained from random initialization with PyTorch. No pretrained weights or hosted LLM APIs are used.
+A small decoder-only Transformer trained from random initialization. The project does not use pretrained model weights or hosted language-model APIs.
 
-## Status
+## Current status
 
-The first milestone provides a byte-level BPE tokenizer, a GPT-style decoder, a resumable training loop, text generation, dataset loading, and tests. The model is intentionally small and educational; meaningful language ability requires substantially more data and compute.
+The Windows/Python milestone contains a byte-level BPE tokenizer, a GPT-style decoder, dataset readers, training, generation and resumable checkpoints. Checkpoint format v2 embeds the tokenizer so a run can be moved without relying on an absolute path.
 
-## Quick start
+**Android training and chat are not implemented yet.** The active `mobile-native` branch is preparing portable training state and documenting the LiteRT feasibility work. See [the Android design](docs/MOBILE_DESIGN.md). The Android app will only be called ready after on-device training, inference, save/restore and Windows interchange are tested.
+
+The model is intentionally small and educational. A tiny corpus verifies the software pipeline; it does not teach useful conversation. Coherent behavior requires a much larger, carefully prepared dataset and substantial training.
+
+## Windows quick start
 
 ```powershell
 py -3.11 -m venv .venv
-.venv\\Scripts\\activate
+.venv\Scripts\activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-python -m mini_ai train --config config/tiny.json --data datasets/sample.txt
+python -m pytest -q
+python -m mini_ai train --config config/tiny.json --data datasets/sample.txt --max-steps 20
 python -m mini_ai chat --checkpoint checkpoints/latest.pt
 ```
 
-For a CPU smoke test, use `--max-steps 20`. CUDA is selected automatically when available. See `docs/QUICKSTART.md` for details.
+For a larger starting configuration, use `config/1m.json`. CUDA is selected automatically when available; use `--device cpu` to force CPU.
+
+Continue an existing run with:
+
+```powershell
+python -m mini_ai train --config config/tiny.json --data datasets/sample.txt --resume checkpoints/latest.pt --max-steps 20
+```
+
+Resume uses the exact tokenizer stored inside the checkpoint. The requested model architecture must match the checkpoint.
 
 ## Project layout
 
 - `model/`: decoder-only Transformer
-- `tokenizer/`: trainable byte-level BPE tokenizer
-- `training/`: dataset batching, metrics, checkpoints, training loop
-- `inference/`: sampling and generation
-- `datasets/`: dataset readers and a tiny original sample corpus
-- `config/`: model and training defaults
-- `tests/`: unit and smoke tests
-- `docs/`: setup and design notes
+- `tokenizer/`: byte-level BPE tokenizer
+- `training/`: batching, evaluation, optimizer and checkpoints
+- `inference/`: text generation and sampling
+- `datasets/`: TXT, JSON, JSONL and CSV readers
+- `config/`: model and training presets
+- `tests/`: tokenizer, model and checkpoint tests
+- `docs/`: setup, architecture and mobile design
 
 ## License
 
