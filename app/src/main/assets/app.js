@@ -230,6 +230,9 @@ async function loadCheckpoint(file) {
 $("dataset").addEventListener("change",async e=>{
   const files=Array.from(e.target.files||[]);texts=[];
   for(const f of files) texts.push(await f.text());
+  if(tokenizer) {
+    tokenData=[]; for(const t of texts) tokenData.push(...encode(t+"\\n"));
+  }
   status("Загружено файлов: "+files.length);
   log("Датасет загружен: "+files.map(f=>f.name).join(", "));
 });
@@ -237,7 +240,7 @@ $("modelFile").addEventListener("change",async e=>{
   const f=e.target.files[0];if(!f)return;
   try{await loadCheckpoint(f);status("Модель загружена");}catch(err){log("Ошибка загрузки: "+err.message);}
 });
-$("trainBtn").addEventListener("click",runTraining);
+$("trainBtn").addEventListener("click",()=>runTraining().catch(e=>log("Ошибка: "+e.message)));
 $("stopBtn").addEventListener("click",()=>{training=false;});
 $("saveBtn").addEventListener("click",()=>saveCheckpoint().catch(e=>log(e.message)));
 $("sendBtn").addEventListener("click",async()=>{
