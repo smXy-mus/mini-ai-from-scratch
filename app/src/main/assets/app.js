@@ -139,11 +139,12 @@ async function initializeTraining() {
   tokenizer=trainBpe(texts,320,2);
   tokenData=[]; for(const t of texts) tokenData.push(...encode(t+"\n"));
   if(tokenData.length<=config.blockSize+1) throw new Error("Мало текста. Добавь больше данных или уменьши контекст.");
-  buildModel(256+tokenizer.merges.length);
+  model=buildModel(256+tokenizer.merges.length);
   optimizer=tf.train.adam(config.learningRate);
   trainStep=0;
   log("Токенизатор обучен: словарь "+(256+tokenizer.merges.length)+" токенов.");
   log("Модель создана с нуля: "+countParams().toLocaleString()+" параметров.");
+  return model;
 }
 function countParams(){return Object.values(weights).reduce((s,v)=>s+v.size,0);}
 async function oneStep() {
@@ -216,7 +217,7 @@ function blobToBase64(blob){return new Promise((resolve,reject)=>{const r=new Fi
 async function loadCheckpoint(file) {
   const pack=JSON.parse(await file.text());
   if(pack.format!=="mini-ai-tfjs-v1")throw new Error("Неподдерживаемый формат модели.");
-  config=pack.config;tokenizer=pack.tokenizer;buildModel(256+tokenizer.merges.length,config);
+  config=pack.config;tokenizer=pack.tokenizer;model=buildModel(256+tokenizer.merges.length,config);
   for(const [k,a] of Object.entries(pack.params)) if(weights[k]) weights[k].assign(tf.tensor(a,weights[k].shape));
   optimizer=tf.train.adam(config.learningRate);
   trainStep=pack.trainStep||0;
