@@ -1,0 +1,60 @@
+name: Android APK
+
+on:
+  push:
+    branches: [android-app]
+    paths-ignore:
+      - "builds/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: android-app
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Download bundled TensorFlow.js runtime
+        run: |
+          mkdir -p .build-tfjs
+          npm install --prefix .build-tfjs --no-audit --no-fund @tensorflow/tfjs@4.22.0
+          cp .build-tfjs/node_modules/@tensorflow/tfjs/dist/tf.min.js app/src/main/assets/tf.min.js
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug
+      - name: Stage APK in repository
+        run: |
+          mkdir -p builds
+          cp app/build/outputs/apk/debug/app-debug.apk builds/MiniAI-Android-debug.apk
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiniAI-Android-debug
+          path: builds/MiniAI-Android-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Commit APK to branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add builds/MiniAI-Android-debug.apk
+          if git diff --cached --quiet; then
+            echo "APK unchanged; no commit needed."
+          else
+            git commit -m "Build Android debug APK"
+            git push origin HEAD:android-app
+          fi
