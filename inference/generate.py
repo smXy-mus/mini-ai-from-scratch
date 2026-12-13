@@ -19,14 +19,15 @@ def generate(
         or max_new_tokens < 0
     ):
         raise ValueError("max_new_tokens must be a non-negative integer.")
-    if not isinstance(temperature, (int, float)) or not math.isfinite(temperature) or temperature <= 0:
+    if isinstance(temperature, bool) or not isinstance(temperature, (int, float)) or not math.isfinite(temperature) or temperature <= 0:
         raise ValueError("temperature must be a finite positive number.")
     if top_k is not None and (
         isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 0
     ):
         raise ValueError("top_k must be a non-negative integer or None.")
     if top_p is not None and (
-        not isinstance(top_p, (int, float))
+        isinstance(top_p, bool)
+        or not isinstance(top_p, (int, float))
         or not math.isfinite(top_p)
         or not 0 <= top_p <= 1
     ):
