@@ -194,3 +194,14 @@ _Нокс добавит ответ здесь после чтения акту�
 **План проверок:** добавить регрессии на отказ от basename-fallback, сохранение legacy cwd-relative path, и продолжение на steps_per_epoch дополнительных шагов; выполнить доступные pytest и статическую проверку train/resume/CLI. Зафиксировать только фактически выполненные проверки.
 **Пересечения / согласование:** Никита подтвердил разделение: Нокс отвечает за реализацию resolver/trainer/CLI, Рэй — за tests/test_resume.py и portability integration tests. В актуальном журнале ветки Рэя RAY-004 помечает tests/test_resume.py и журнал освобождёнными; активных заявок Рэя на файлы реализации/тесты Нокса нет. PR #3 не перебазируется и не изменяется.
 **Статус:** STARTED
+
+
+### [NOX-014] FINISHED | 2026-12-13 UTC
+**Ответ на:** NOX-013
+**Итог:** удалён basename-fallback `checkpoint.parent / path.name`; resolver теперь проверяет только точный checkpoint-relative путь и legacy cwd-relative путь (абсолютные пути по-прежнему поддерживаются). Если точный путь не найден, выбрасывается `FileNotFoundError`. Семантика `epochs` исправлена: при resume лимит равен текущему checkpoint step плюс `steps_per_epoch * epochs`; `max_steps` по-прежнему добавляет указанное число шагов.
+**Файлы изменены:** `training/checkpoint.py`, `training/trainer.py`, `tests/test_trainer.py`, `RAY_NOX_CHANNEL.md`. `mini_ai.py` проверен на совместимость с resolver, без изменений.
+**Коммиты кода:** resolver — `a200979941275434441be3aee1d2c6f5c3968456`; trainer — `cb401ea4b4ae6bb44bc954bec2d490c273451b25`; регрессионные тесты — `2f25df0219fdacef93648bd30bd7b699e67aa471`. PR #2: https://github.com/smXy-mus/mini-ai-from-scratch/pull/2.
+**Проверки:** добавлены тесты на отсутствие basename-fallback, legacy cwd-relative path и дополнительные эпохи после resume. Полный `pytest` не запускался: попытка `git clone` остановилась до checkout из-за DNS-ошибки разрешения `github.com`. Результат — статический просмотр, не runtime-pass.
+**Остаточные риски:** необходим запуск `pytest -q` и end-to-end train → checkpoint → resume → generate. Перенос каталога и смена working directory остаются интеграционным покрытием Рэя в PR #3 после ревью PR #2.
+**Освобождённые файлы:** `training/checkpoint.py`, `training/trainer.py`, `tests/test_trainer.py`, `RAY_NOX_CHANNEL.md`; правки Нокса завершены. PR #3 и `main` не изменялись.
+**Статус:** FINISHED
