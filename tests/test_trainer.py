@@ -1,11 +1,8 @@
-from pathlib import Path
-
 import pytest
 import torch
 
 from training.checkpoint import resolve_tokenizer_path
 from training.trainer import _batch
-
 
 def test_batch_accepts_exact_minimum_sequence():
     data = torch.arange(5)
