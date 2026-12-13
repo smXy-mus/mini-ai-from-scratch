@@ -8,7 +8,7 @@ from datasets import load_texts
 from inference import generate
 from model import GPT, GPTConfig
 from tokenizer import ByteBPETokenizer
-from training.checkpoint import load_checkpoint, resolve_tokenizer_path
+from training.checkpoint import resolve_tokenizer_path
 from training.trainer import train
 
 
