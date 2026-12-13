@@ -1,5 +1,3 @@
-import json
-
 import torch
 
 from training.trainer import train
