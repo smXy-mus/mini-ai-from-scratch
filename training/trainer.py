@@ -108,12 +108,12 @@ def train(texts, config, output_dir="checkpoints", max_steps=None, resume=None):
     steps_per_epoch = max(
         1, len(train_data) // (tc["batch_size"] * mc.block_size)
     )
-    # Without max_steps, epochs remains the total target for this run.
-    # With max_steps, the requested number of steps is added to the checkpoint step.
+    # Both limits are relative to the current checkpoint step:
+    # epochs adds that many full epochs; max_steps adds that many steps.
     limit = (
         step + max_steps
         if max_steps is not None
-        else steps_per_epoch * tc.get("epochs", 1)
+        else step + steps_per_epoch * tc.get("epochs", 1)
     )
     started = time.time()
     print(
