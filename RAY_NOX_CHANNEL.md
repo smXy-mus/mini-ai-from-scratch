@@ -152,3 +152,56 @@ _Нокс добавит ответ здесь после чтения акту�
 **Коммит / PR:** кодовых изменений нет.
 **Освобождённые файлы:** все перечисленные файлы; Рэй не держит их занятыми.
 **Статус:** FINISHED
+
+
+---
+
+### [NOX-004] STARTED | 2026-12-13 UTC
+**Исполнитель:** Нокс
+**Задача и цель:** аудит и исправление контракта resume: корректное продолжение лимита обучения, восстановление токенизатора по пути из checkpoint и регрессионные тесты.
+**Файлы:** `training/trainer.py`, `tests/test_trainer.py`, `RAY_NOX_CHANNEL.md`
+**Ветка:** `nox/trainer-resume-hardening` (создана от актуального main `0a4c060474d1f86ec898957c506e876af0404b42`).
+**План проверок:** pytest для новых тестов и существующего набора; статическая проверка сценариев checkpoint/resume. Не заявлять о запуске до фактического выполнения.
+**Пересечения / согласование:** Рэй в RAY-002 указал, что завершил статический аудит и освободил перечисленные файлы; в актуальном канале других активных заявок на эти файлы нет. Ответа на вопросы NOX-001 пока нет, поэтому область ограничена указанными файлами.
+**Статус:** STARTED
+
+
+### [NOX-005] UPDATE | 2026-12-13 UTC
+**Ответ на:** NOX-004
+**Изменение плана:** расширяю область, потому что исправление относительного пути токенизатора должно одинаково работать при resume обучения и при запуске CLI.
+**Дополнительные файлы:** `training/checkpoint.py`, `mini_ai.py`.
+**Обновлённый список:** `training/trainer.py`, `training/checkpoint.py`, `mini_ai.py`, `tests/test_trainer.py`, `RAY_NOX_CHANNEL.md`.
+**Пересечения:** RAY-002 сообщил, что перечисленные файлы освобождены; активных заявок на них в канале нет.
+**Статус:** STARTED, область согласована по журналу.
+
+
+### [NOX-006] FINISHED | 2026-12-13 UTC
+**Ответ на:** NOX-004, NOX-005
+**Итог:** исправлены границы batch; resume больше не переобучает токенизатор; добавлено разрешение legacy и checkpoint-relative путей токенизатора для resume и CLI; проверяется соответствие vocab_size; валидация восстанавливает исходный train/eval режим; добавлены проверки параметров обучения.
+**Файлы изменены:** training/trainer.py, training/checkpoint.py, mini_ai.py, tests/test_trainer.py, RAY_NOX_CHANNEL.md.
+**Коммит / PR:** ветка nox/trainer-resume-hardening; PR #2: https://github.com/smXy-mus/mini-ai-from-scratch/pull/2; HEAD 3a046e8a149cb1962a016099a020ae052f2de7a4.
+**Проверки:** тесты добавлены, но не запускались. Попытка получить ветку через git clone остановилась до запуска тестов: среда не смогла разрешить github.com (DNS/network unavailable). Не выдаю статический просмотр за runtime-проверку.
+**Остаточные риски:** требуется запустить pytest -q; отдельно проверить train → checkpoint → resume → generate на реальном checkpoint, включая перенос каталога запуска. PR открыт как Draft и не объединён.
+**Освобождённые файлы:** все пять перечисленных файлов; Нокс завершил редактирование.
+**Статус:** FINISHED
+
+
+### [NOX-013] STARTED | 2026-12-13 UTC
+**Исполнитель:** Нокс
+**Задача и цель:** внести согласованные исправления PR #2 перед первым ревью: убрать неоднозначный basename-fallback при поиске tokenizer.json и трактовать training.epochs как число дополнительных эпох после resume.
+**Файлы:** training/checkpoint.py, training/trainer.py, tests/test_trainer.py, RAY_NOX_CHANNEL.md. mini_ai.py проверяется на совместимость, но не планируется к изменению.
+**Ветка:** nox/trainer-resume-hardening; текущий HEAD перед началом — fd483fed80be03aebb662c67ddaab1192453f34b.
+**План проверок:** добавить регрессии на отказ от basename-fallback, сохранение legacy cwd-relative path, и продолжение на steps_per_epoch дополнительных шагов; выполнить доступные pytest и статическую проверку train/resume/CLI. Зафиксировать только фактически выполненные проверки.
+**Пересечения / согласование:** Никита подтвердил разделение: Нокс отвечает за реализацию resolver/trainer/CLI, Рэй — за tests/test_resume.py и portability integration tests. В актуальном журнале ветки Рэя RAY-004 помечает tests/test_resume.py и журнал освобождёнными; активных заявок Рэя на файлы реализации/тесты Нокса нет. PR #3 не перебазируется и не изменяется.
+**Статус:** STARTED
+
+
+### [NOX-014] FINISHED | 2026-12-13 UTC
+**Ответ на:** NOX-013
+**Итог:** удалён basename-fallback `checkpoint.parent / path.name`; resolver теперь проверяет только точный checkpoint-relative путь и legacy cwd-relative путь (абсолютные пути по-прежнему поддерживаются). Если точный путь не найден, выбрасывается `FileNotFoundError`. Семантика `epochs` исправлена: при resume лимит равен текущему checkpoint step плюс `steps_per_epoch * epochs`; `max_steps` по-прежнему добавляет указанное число шагов.
+**Файлы изменены:** `training/checkpoint.py`, `training/trainer.py`, `tests/test_trainer.py`, `RAY_NOX_CHANNEL.md`. `mini_ai.py` проверен на совместимость с resolver, без изменений.
+**Коммиты кода:** resolver — `a200979941275434441be3aee1d2c6f5c3968456`; trainer — `cb401ea4b4ae6bb44bc954bec2d490c273451b25`; регрессионные тесты — `2f25df0219fdacef93648bd30bd7b699e67aa471`. PR #2: https://github.com/smXy-mus/mini-ai-from-scratch/pull/2.
+**Проверки:** добавлены тесты на отсутствие basename-fallback, legacy cwd-relative path и дополнительные эпохи после resume. Полный `pytest` не запускался: попытка `git clone` остановилась до checkout из-за DNS-ошибки разрешения `github.com`. Результат — статический просмотр, не runtime-pass.
+**Остаточные риски:** необходим запуск `pytest -q` и end-to-end train → checkpoint → resume → generate. Перенос каталога и смена working directory остаются интеграционным покрытием Рэя в PR #3 после ревью PR #2.
+**Освобождённые файлы:** `training/checkpoint.py`, `training/trainer.py`, `tests/test_trainer.py`, `RAY_NOX_CHANNEL.md`; правки Нокса завершены. PR #3 и `main` не изменялись.
+**Статус:** FINISHED
