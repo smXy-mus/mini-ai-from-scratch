@@ -13,7 +13,6 @@ def resolve_tokenizer_path(checkpoint_path, tokenizer_path):
         candidates = [
             checkpoint.parent / path,
             path,
-            checkpoint.parent / path.name,
         ]
 
     for candidate in candidates:
