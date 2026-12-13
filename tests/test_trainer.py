@@ -1,8 +1,9 @@
 import pytest
 import torch
 
+from tokenizer import ByteBPETokenizer
 from training.checkpoint import resolve_tokenizer_path
-from training.trainer import _batch
+from training.trainer import _batch, train
 
 def test_batch_accepts_exact_minimum_sequence():
     data = torch.arange(5)
@@ -58,6 +59,79 @@ def test_resolve_legacy_working_directory_relative_path(tmp_path, monkeypatch):
     )
 
 
+def test_resolve_tokenizer_path_does_not_fall_back_to_basename(
+    tmp_path, monkeypatch
+):
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    (run_dir / "tokenizer.json").write_text("wrong tokenizer", encoding="utf-8")
+    checkpoint = run_dir / "latest.pt"
+    unrelated_cwd = tmp_path / "unrelated"
+    unrelated_cwd.mkdir()
+
+    monkeypatch.chdir(unrelated_cwd)
+    with pytest.raises(FileNotFoundError, match="Checkpoint tokenizer not found"):
+        resolve_tokenizer_path(checkpoint, "missing/tokenizer.json")
+
+
 def test_resolve_tokenizer_path_reports_missing_file(tmp_path):
     with pytest.raises(FileNotFoundError, match="Checkpoint tokenizer not found"):
         resolve_tokenizer_path(tmp_path / "latest.pt", "missing.json")
+
+
+def _tiny_config():
+    return {
+        "model": {
+            "vocab_size": 260,
+            "block_size": 8,
+            "n_layer": 1,
+            "n_head": 2,
+            "n_embd": 16,
+            "dropout": 0.0,
+        },
+        "training": {
+            "batch_size": 2,
+            "learning_rate": 0.001,
+            "epochs": 1,
+            "val_fraction": 0.2,
+            "eval_interval": 1,
+            "save_interval": 1,
+            "seed": 7,
+        },
+    }
+
+
+def test_resume_epochs_adds_epochs_after_checkpoint(tmp_path):
+    output_dir = tmp_path / "run"
+    corpus = [
+        "hello there this is a small training corpus with enough repeated text",
+        "the model learns byte pair token merges from repeated text and examples",
+    ]
+    config = _tiny_config()
+
+    train(corpus, config, output_dir, max_steps=1)
+    checkpoint_path = output_dir / "latest.pt"
+    tokenizer = ByteBPETokenizer.load(output_dir / "tokenizer.json")
+    token_ids = [
+        token for text in corpus for token in tokenizer.encode(text + "\n")
+    ]
+    split = max(
+        config["model"]["block_size"] + 1,
+        int(len(token_ids) * (1 - config["training"]["val_fraction"])),
+    )
+    split = min(split, len(token_ids))
+    steps_per_epoch = max(
+        1,
+        split
+        // (
+            config["training"]["batch_size"]
+            * config["model"]["block_size"]
+        ),
+    )
+
+    train(corpus, config, output_dir, resume=checkpoint_path)
+
+    resumed_state = torch.load(
+        checkpoint_path, map_location="cpu", weights_only=False
+    )
+    assert resumed_state["step"] == 1 + steps_per_epoch
